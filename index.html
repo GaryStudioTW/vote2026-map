@@ -733,6 +733,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .sres li .sn{font-weight:700;white-space:nowrap}
   .sres li small{color:var(--sub);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sres li .sno{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .sres li .swin{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#fff;background:#1f9d55;border-radius:8px;padding:1px 7px} /* 開票後：當選 */
   .sres li .sdot{flex:0 0 auto;width:4px;height:20px;border-radius:2px}
   .sres li.sh{font-size:11.5px;font-weight:800;color:var(--sub);cursor:default;padding:8px 10px 3px;letter-spacing:.5px}
   .sres li.sh:hover,.sres li.tip:hover,.sres li.more:hover{background:none}
@@ -1408,14 +1409,14 @@ function loadIndex(){
       const sub=t===0?'縣市':t===1?county:county+town+(x===1?'・新設里':'');
       return {kind:'area',t,county,town,name,label:name,sub,k:normQ(name),f:normQ(county+(t===2?town:'')+(t===0?'':name))};
     });
-    const cands=j.k.map(([name,no,pi,ci,oi,z])=>{
+    const cands=j.k.map(([name,no,pi,ci,oi,z,e])=>{
       const county=j.C[ci],off=j.O[oi],v=typeof z==='number'?areas[z]:null;
       const town=v?v.town:String(z).replace(/第\d+選舉區$/,''),zk=v?county+v.town+v.name:county+z,n=zoneNoOf(zk);
       const label=({直轄市長:county+'長',縣市長:county+'長',直轄市議員:`${county}議員 第${n}選區`,縣市議員:`${county}議員 第${n}選區`,
         平地原住民議員:county+' 平地原住民議員',山地原住民議員:county+' 山地原住民議員',鄉鎮市長:`${county} ${town}長`,山地原住民區長:`${county} ${town}長`,
         鄉鎮市民代表:`${county} ${town}民代表 第${n}選區`,山地原住民區民代表:`${county} ${town}民代表 第${n}選區`,平地原住民代表:`${county} ${town}平地原住民代表`,
         村里長:v?`${county}${v.town} ${v.name}長`:zk})[off]||zk;
-      return {kind:'cand',name,no,party:j.P[pi],county,off,zk,town,label,k:normQ(name),f:normQ(name+label)};
+      return {kind:'cand',name,no,party:j.P[pi],county,off,zk,town,label,e:!!e,k:normQ(name),f:normQ(name+label)};
     });
     // 原住民議員：同縣市有好幾個選區才標「第N選區」
     const nz={};cands.forEach(c=>{if(/原住民議員/.test(c.off))(nz[c.county+c.off]||=new Set()).add(c.zk);});
@@ -1558,7 +1559,7 @@ function renderResults(){
   }
   const more=(g,n)=>g.total>n?`<li class="more">還有 ${g.total-n} 筆，請輸入更完整的名稱</li>`:'';
   if(r.areas.list.length){h+='<li class="sh">📍 地區</li>';r.areas.list.forEach(it=>{h+=`<li data-i="${sShown.length}" role="option"><span class="sn">${esc(it.label)}</span><small>${esc(it.sub)}</small></li>`;sShown.push(it);});h+=more(r.areas,r.areas.list.length);}
-  if(r.cands.list.length){h+='<li class="sh">👤 候選人</li>';r.cands.list.forEach(it=>{h+=`<li data-i="${sShown.length}" role="option">${it.no!=null?`<span class="sno">${esc(it.no)}</span>`:''}<span class="sdot" style="background:${partyColor(it.party)}"></span><span class="sn">${esc(it.name)}</span><small>${esc(it.label)}・${esc(it.party)}</small></li>`;sShown.push(it);});h+=more(r.cands,r.cands.list.length);}
+  if(r.cands.list.length){h+='<li class="sh">👤 候選人</li>';r.cands.list.forEach(it=>{h+=`<li data-i="${sShown.length}" role="option">${it.no!=null?`<span class="sno">${esc(it.no)}</span>`:''}<span class="sdot" style="background:${partyColor(it.party)}"></span><span class="sn">${esc(it.name)}</span>${it.e?'<span class="swin">當選</span>':''}<small>${esc(it.label)}・${esc(it.party)}</small></li>`;sShown.push(it);});h+=more(r.cands,r.cands.list.length);}
   ul.innerHTML=h||'<li class="tip">找不到符合的候選人或地區</li>';
   sAct=sShown.length?0:-1;markAct();
 }
