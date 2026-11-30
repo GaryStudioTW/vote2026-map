@@ -690,7 +690,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .cd{flex:0 0 auto;position:relative;border:none;border-radius:999px;background:var(--brand);color:#fff;font-size:12.5px;padding:5px 11px;cursor:pointer;font-family:inherit;white-space:nowrap}
   .cd b{font-size:15px;margin:0 2px;font-variant-numeric:tabular-nums}
   .cd.hot{background:#e8590c}
-  .cd.done{background:#8a94a6}
+  .cd.done{background:#1f9d55} /* 投票結束後＝「開票結果」 */
   .cdtip{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#1a1f2b;color:#fff;font-size:12.5px;line-height:1.6;text-align:left;padding:8px 12px;border-radius:10px;box-shadow:var(--shadow);z-index:1300}
   .cd.open .cdtip{display:block}
   .cd.onmap{display:none;position:absolute;top:10px;right:10px;z-index:820;box-shadow:0 2px 10px rgba(20,30,60,.2)}
@@ -783,7 +783,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .cand .bar{width:4px;align-self:stretch;border-radius:3px;min-height:26px}
   .cand .nm{font-weight:700;font-size:14px}
   .cand .zh{font-size:11px;color:var(--sub)}
-  .cand .pt{margin-left:auto;font-size:11.5px;color:var(--sub);white-space:nowrap}
+  .cand .pt{margin-left:auto;font-size:11.5px;color:var(--sub);white-space:nowrap;text-align:right}
+  /* 開票結果：當選標籤、得票數、選區概況 */
+  .cand.win{background:#eefaf1;border-color:#9fd8ad}
+  .cand .nm .tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px;color:#fff;background:#1f9d55}
+  .cand .nm .tag.tie{background:#e8590c}
+  .cand .nm .tag.low{background:#8a94a6}
+  .cand .nm .tag.sub{background:#fff;color:#1f9d55;border:1px solid #1f9d55;margin-left:4px}
+  .cand .vt{font-size:12px;color:var(--ink);margin-top:2px}
+  .cand .vt b{font-size:13.5px;font-variant-numeric:tabular-nums}
+  .office .sum{font-size:11.5px;color:var(--sub);padding:5px 10px 0;line-height:1.6}
+  .office .sum b{color:var(--ink);font-weight:700}
   .poll{display:block;padding:9px 10px;border:1px solid var(--line);border-radius:9px;margin-top:6px;text-decoration:none;color:var(--ink)}
   .poll:hover{border-color:var(--brand)}
   .poll.mine{border:2px solid #f5a623;background:#fff8ec}
@@ -1221,6 +1231,7 @@ const SOURCES=[
   ['內政部國土測繪中心','https://www.nlsc.gov.tw/','底圖（台灣通用電子地圖）、村里界圖資'],
   ['各縣市政府門牌資料','https://data.gov.tw/','地址查里鄰（政府資料開放平臺，政府資料開放授權條款第 1 版）'],
   ['視覺化速查選舉資料庫','https://taiwanvotes.tw/','部分號次（CC BY 4.0）'],
+  ['中央選舉委員會 選舉計票資訊查詢網站','https://vote.cec.gov.tw/','開票結果：得票數、得票率、當選註記、投票率'],
 ];
 function openAbout(){
   if(!about)about={sheet,panelHidden,parties:curParties};
@@ -1291,7 +1302,19 @@ addEventListener('resize',()=>setSheet(sheet,{animate:false}));
 })();
 
 // 有號次（c.no）就依號次排序；號次公告前維持原順序
-const sortCands=cs=>cs.some(c=>c.no!=null&&c.no!=='')?[...cs].sort((a,b)=>(+a.no||999)-(+b.no||999)):cs;
+// 開票後：當選者在前、再依得票數；開票前依號次
+const sortCands=cs=>cs.some(c=>c.v!=null)?[...cs].sort((a,b)=>(b.e||0)-(a.e||0)||(b.v??-1)-(a.v??-1)||(+a.no||999)-(+b.no||999))
+  :cs.some(c=>c.no!=null&&c.no!=='')?[...cs].sort((a,b)=>(+a.no||999)-(+b.no||999)):cs;
+const fmt=n=>Number(n).toLocaleString('zh-TW');
+// 選區概況（開票結果）：投票率、有效票、應選人數
+function zoneSummary(zn){
+  const s=(curData.results||{})[zn];if(!s)return '';
+  const a=[];
+  if(s.turnout!=null)a.push(`投票率 <b>${s.turnout}%</b>`);
+  if(s.valid!=null)a.push(`有效票 <b>${fmt(s.valid)}</b>`);
+  if(s.seats)a.push(`應選 <b>${s.seats}</b> 人${s.women?`（婦女保障 ${s.women}）`:''}`);
+  return a.length?`<div class="sum">${a.join('｜')}</div>`:'';
+}
 function partiesHere(){
   const cnt={};
   GROUPS.forEach(g=>g.offices.forEach(o=>officeList(o).forEach(r=>r.cs.forEach(c=>cnt[c.party]=(cnt[c.party]||0)+1))));
@@ -1312,7 +1335,10 @@ function renderFilter(){
     renderFilter();renderPanel();
   });
 }
-const candRow=(c,zn)=>`<div class="cand" data-k="${esc(zn+'|'+c.name)}">${c.no!=null&&c.no!==''?`<div class="no">${esc(c.no)}</div>`:''}<div class="bar" style="background:${partyColor(c.party)}"></div><div><div class="nm">${esc(c.name||'—')}</div>${c.indi?`<div class="zh">${esc(c.indi)}</div>`:''}</div><div class="pt">${esc(c.party)}</div></div>`;
+// 開票註記：◎ 當選、● 婦女保障當選、- 因婦女保障名額排擠、? 同票待抽籤、＜ 未達最低當選票數
+const candTag=c=>c.e?'<span class="tag">當選</span>'+(c.m==='●'?'<span class="tag sub">婦女保障</span>':'')
+  :c.m==='?'?'<span class="tag tie">同票待抽籤</span>':c.m==='-'?'<span class="tag low">因婦女保障未當選</span>':c.m==='＜'?'<span class="tag low">未達最低票</span>':'';
+const candRow=(c,zn)=>`<div class="cand${c.e?' win':''}" data-k="${esc(zn+'|'+c.name)}">${c.no!=null&&c.no!==''?`<div class="no">${esc(c.no)}</div>`:''}<div class="bar" style="background:${partyColor(c.party)}"></div><div><div class="nm">${esc(c.name||'—')}${candTag(c)}</div>${c.indi?`<div class="zh">${esc(c.indi)}</div>`:''}</div><div class="pt">${esc(c.party)}${c.v!=null?`<div class="vt"><b>${fmt(c.v)}</b> 票${c.r!=null?' · '+c.r+'%':''}</div>`:''}</div></div>`;
 function renderPanel(){
   const isLi=scope.kind==='li',body=$('p_body');
   let html='',shown=0,offices=0,total=0;
@@ -1331,7 +1357,7 @@ function renderPanel(){
         const cnt=r.cs.length?(curParties?cs.length+' / '+r.cs.length:r.cs.length)+' 人':'';
         const note=(curData.notes||{})[r.zn]; // 選區備註（停止選舉、重行選舉等）
         const rows=(note?`<div class="note">${esc(note)}</div>`:'')+(cs.map(c=>candRow(c,r.zn)).join('')||(note?'':'<div class="empty">無登記候選人</div>'));
-        gh+=`<div class="office"><div class="oh"><span class="ot">${off}${it?' · '+it:''}</span><span class="zone">${esc(r.zn)}</span>${r.partial?'<span class="part">本區部分里</span>':''}<span class="cnt">${cnt}</span></div><div class="ol">${rows}</div></div>`;
+        gh+=`<div class="office"><div class="oh"><span class="ot">${off}${it?' · '+it:''}</span><span class="zone">${esc(r.zn)}</span>${r.partial?'<span class="part">本區部分里</span>':''}<span class="cnt">${cnt}</span></div>${zoneSummary(r.zn)}<div class="ol">${rows}</div></div>`;
       });
     });
     if(gh||notes)html+=`<section class="g" style="--gc:${g.color}"><div class="grp">${g.name}${g.sub?'<small>'+g.sub+'</small>':''}</div>${gh}${notes}</section>`;
@@ -1647,16 +1673,18 @@ document.querySelectorAll('.chips').forEach(el=>el.addEventListener('wheel',e=>{
 },{passive:false}));
 
 // ---- 選舉倒數（以台北時間計算；最後 7 天變橘紅，投票日當天與結束後換文字）----
-const VOTE_DAY=Date.UTC(2026,10,28),VOTE_END_H=16;
+const VOTE_DAY=Date.UTC(2026,10,28),VOTE_END_H=16,RESULT_TIME='資料時間 11/29 00:21';
 function renderCountdown(){
   const now=new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
   const days=Math.round((VOTE_DAY-Date.UTC(+p.year,p.month-1,+p.day))/864e5);
   const done=days<0||(days===0&&+p.hour>=VOTE_END_H);
-  const txt=done?'投票已結束':days===0?'今天投票！':`倒數<b>${days}</b>天`;
+  const txt=done?'開票結果':days===0?'今天投票！':`倒數<b>${days}</b>天`;
+  const tip=done?`開票結果取自中選會選舉計票資訊（${RESULT_TIME}）<br>點選候選人所在的選區即可查看得票數<br>正式當選人以各選舉委員會公告為準`
+    :'投票日：11/28（六）08:00–16:00<br>記得帶身分證、印章、投票通知單';
   // 頂部標題列（電腦）與地圖右上角（手機）各一個
   document.querySelectorAll('.cd').forEach(el=>{
     ['done','hot'].forEach(c=>el.classList.toggle(c,c==='done'?done:!done&&days<=7));
-    el.innerHTML=txt+'<span class="cdtip">投票日：11/28（六）08:00–16:00<br>記得帶身分證、印章、投票通知單</span>';
+    el.innerHTML=txt+`<span class="cdtip">${tip}</span>`;
   });
 }
 renderCountdown();setInterval(renderCountdown,60000);
