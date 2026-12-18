@@ -1336,9 +1336,9 @@ function renderFilter(){
     renderFilter();renderPanel();
   });
 }
-// 開票註記：◎ 當選、● 婦女保障當選、- 因婦女保障名額排擠、? 同票待抽籤、＜ 未達最低當選票數
-const candTag=c=>c.e?'<span class="tag">當選</span>'+(c.m==='●'?'<span class="tag sub">婦女保障</span>':'')
-  :c.m==='?'?'<span class="tag tie">同票待抽籤</span>':c.m==='-'?'<span class="tag low">因婦女保障未當選</span>':c.m==='＜'?'<span class="tag low">未達最低票</span>':'';
+// 開票註記：◎ 當選、● 婦女保障當選、- 因婦女保障名額排擠、? 同票待抽籤、＜ 未達最低當選票數、抽／抽落＝同票抽籤當選／未當選
+const candTag=c=>c.e?'<span class="tag">當選</span>'+(c.m==='●'?'<span class="tag sub">婦女保障</span>':c.m==='抽'?'<span class="tag sub">抽籤</span>':'')
+  :c.m==='?'?'<span class="tag tie">同票待抽籤</span>':c.m==='抽落'?'<span class="tag low">同票抽籤未當選</span>':c.m==='-'?'<span class="tag low">因婦女保障未當選</span>':c.m==='＜'?'<span class="tag low">未達最低票</span>':'';
 const candRow=(c,zn)=>`<div class="cand${c.e?' win':''}" data-k="${esc(zn+'|'+c.name)}">${c.no!=null&&c.no!==''?`<div class="no">${esc(c.no)}</div>`:''}<div class="bar" style="background:${partyColor(c.party)}"></div><div><div class="nm">${esc(c.name||'—')}${candTag(c)}</div>${c.indi?`<div class="zh">${esc(c.indi)}</div>`:''}</div><div class="pt">${esc(c.party)}${c.v!=null?`<div class="vt"><b>${fmt(c.v)}</b> 票${c.r!=null?' · '+c.r+'%':''}</div>`:''}</div></div>`;
 function renderPanel(){
   const isLi=scope.kind==='li',body=$('p_body');
@@ -1674,7 +1674,7 @@ document.querySelectorAll('.chips').forEach(el=>el.addEventListener('wheel',e=>{
 },{passive:false}));
 
 // ---- 選舉倒數（以台北時間計算；最後 7 天變橘紅，投票日當天與結束後換文字）----
-const VOTE_DAY=Date.UTC(2026,10,28),VOTE_END_H=16,RESULT_TIME='資料時間 11/29 00:21';
+const VOTE_DAY=Date.UTC(2026,10,28),VOTE_END_H=16,RESULT_TIME='資料時間 12/04 13:02';
 function renderCountdown(){
   const now=new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
   const days=Math.round((VOTE_DAY-Date.UTC(+p.year,p.month-1,+p.day))/864e5);
