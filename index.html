@@ -795,6 +795,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .cand .vt b{font-size:13.5px;font-variant-numeric:tabular-nums}
   .office .sum{font-size:11.5px;color:var(--sub);padding:5px 10px 0;line-height:1.6}
   .office .sum b{color:var(--ink);font-weight:700}
+  .office .sum.rn{color:#a65b00;padding-top:2px}
   .poll{display:block;padding:9px 10px;border:1px solid var(--line);border-radius:9px;margin-top:6px;text-decoration:none;color:var(--ink)}
   .poll:hover{border-color:var(--brand)}
   .poll.mine{border:2px solid #f5a623;background:#fff8ec}
@@ -1232,7 +1233,7 @@ const SOURCES=[
   ['內政部國土測繪中心','https://www.nlsc.gov.tw/','底圖（台灣通用電子地圖）、村里界圖資'],
   ['各縣市政府門牌資料','https://data.gov.tw/','地址查里鄰（政府資料開放平臺，政府資料開放授權條款第 1 版）'],
   ['視覺化速查選舉資料庫','https://taiwanvotes.tw/','部分號次（CC BY 4.0）'],
-  ['中央選舉委員會 選舉計票資訊查詢網站','https://vote.cec.gov.tw/','開票結果：得票數、得票率、當選註記、投票率'],
+  ['中央選舉委員會 選舉計票資訊查詢網站','https://vote.cec.gov.tw/','開票結果：得票數、得票率、當選註記、投票率；驗票更正、同票抽籤與重行選舉依各選舉委員會公告及新聞報導'],
 ];
 function openAbout(){
   if(!about)about={sheet,panelHidden,parties:curParties};
@@ -1314,7 +1315,7 @@ function zoneSummary(zn){
   if(s.turnout!=null)a.push(`投票率 <b>${s.turnout}%</b>`);
   if(s.valid!=null)a.push(`有效票 <b>${fmt(s.valid)}</b>`);
   if(s.seats)a.push(`應選 <b>${s.seats}</b> 人${s.women?`（婦女保障 ${s.women}）`:''}`);
-  return a.length?`<div class="sum">${a.join('｜')}</div>`:'';
+  return (a.length?`<div class="sum">${a.join('｜')}</div>`:'')+(s.note?`<div class="sum rn">ⓘ ${esc(s.note)}</div>`:''); // note：驗票更正、重行選舉等說明
 }
 function partiesHere(){
   const cnt={};
@@ -1674,7 +1675,7 @@ document.querySelectorAll('.chips').forEach(el=>el.addEventListener('wheel',e=>{
 },{passive:false}));
 
 // ---- 選舉倒數（以台北時間計算；最後 7 天變橘紅，投票日當天與結束後換文字）----
-const VOTE_DAY=Date.UTC(2026,10,28),VOTE_END_H=16,RESULT_TIME='資料時間 12/04 13:02';
+const VOTE_DAY=Date.UTC(2026,10,28),VOTE_END_H=16,RESULT_TIME='資料時間 12/04 13:02，驗票、抽籤、重行選舉更正至 12/22';
 function renderCountdown(){
   const now=new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
   const days=Math.round((VOTE_DAY-Date.UTC(+p.year,p.month-1,+p.day))/864e5);
